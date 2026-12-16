@@ -1,5 +1,5 @@
 // Tutto ciò che parla con Supabase sta qui.
-const SELECT = variantCols => `*, stops(position,title,note,topics,pt), itinerary:itineraries(id,zone,park,meet,drive_km,drive_min, variants(${variantCols}))`;
+const SELECT = variantCols => `*, stops(position,title,note,topics,pt), outings(id,day,note), itinerary:itineraries(id,zone,park,meet,drive_km,drive_min, variants(${variantCols}))`;
 const VCOLS = 'id,position,name,km,up,max_ele,shape,track';
 const byPosition = (a, b) => a.position - b.position;
 

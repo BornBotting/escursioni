@@ -1,7 +1,8 @@
 const D=[];
 let tab='p',listY=0,dirty=false,sdirty=false,mode='new',target=null,db=makeDb(window.CONFIG),queue=Promise.resolve();
 const LV=['','Facile','Media','Impegnativa'];
-let V=new URLSearchParams(location.search).get('vista')==='mappa'?'B':'A',open_=null,vi=0,sort=['driveMin',1],maps=[],more=false,shown=false,pick=null;
+const VIEWS={A:'?',B:'?vista=mappa',C:'?vista=calendario'};
+let V={mappa:'B',calendario:'C'}[new URLSearchParams(location.search).get('vista')]||'A',open_=null,vi=0,sort=['driveMin',1],maps=[],more=false,shown=false,pick=null;
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uniq=a=>[...new Set(a)].sort();
@@ -111,7 +112,7 @@ function openStop(i){editing=i;const s=i<0?{title:'',note:'',topics:[],pt:null}:
 const TABS=[['p','Percorso'],['t','Scheda tecnica'],['d','Scheda didattica']];
 function drawProfile(){const x=D[open_];if(!x||x.empty||tab!=='p'||!$('#prof'))return;const v=x.variants[vi]||x.variants[0];here?.remove();here=null;v.pts.every(a=>a[2]!==null)?profile(v.pts,v):$('#prof').textContent='Il file GPX non ha le quote.'}
 function showTab(k){tab=k;document.querySelectorAll('[data-p]').forEach(s=>s.hidden=s.dataset.p!==k);document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===k));if(k==='p'){dm.invalidateSize();drawProfile()}}
-function detail(){const x=D[open_],head=`<div class="row"><button data-back>‹ Elenco</button><button data-modify>Modifica</button></div><h2>${esc(x.name)}</h2>`;
+function detail(){const x=D[open_],head=`<div class="row"><button data-back>‹ ${V==='C'?'Calendario':'Elenco'}</button><button data-modify>Modifica</button></div><h2>${esc(x.name)}</h2>${bookLink(x)}${planBox(x)}`;
  if(x.empty){app.innerHTML=`<div class="detail">${head}<div class="card"><i>Idea</i></div><button class="primary" data-promote>Aggiungi traccia e completa</button></div>`;return}
  const v=x.variants[vi]||x.variants[0],fact=(l,c)=>`<div class="bg${x.level}"><small>${l}</small>${c}</div>`;
  app.innerHTML=`<div class="detail">${head}${x.variants.length>1?'<p>Variante: '+x.variants.map((a,i)=>`<button class="chip ${i===vi?'on':''}" data-v="${i}">${a.name}</button>`).join(' ')+'</p>':''}<div class="tabs">${TABS.map(([k,l])=>`<button data-tab="${k}">${l}</button>`).join('')}</div>
@@ -124,14 +125,47 @@ function detail(){const x=D[open_],head=`<div class="row"><button data-back>‹ 
  drawPoint(x,'park');drawPoint(x,'meet');stops(x);here=null;showTab(tab)}
 function endPick(){pick=null;$('#hint').textContent='';$('#dmap').classList.remove('picking')}
 
+// ---------- calendario delle uscite ----------
+const pad=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const dayName=(s,o={weekday:'short',day:'numeric',month:'long',year:'numeric'})=>new Date(s+'T12:00').toLocaleDateString('it-IT',o);
+let month=new Date(new Date().getFullYear(),new Date().getMonth(),1),oday=null;
+const outings=()=>D.flatMap(x=>x.outings.map(o=>({x,o}))).sort((a,b)=>a.o.day.localeCompare(b.o.day)||a.x.name.localeCompare(b.x.name));
+const outRow=({x,o},date)=>`<div class="card out bg${x.level}" data-x="${D.indexOf(x)}" tabindex="0">${date?`<small>${dayName(o.day)}</small>`:''}<b>${esc(x.name)}</b>${o.note?`<span>${esc(o.note)}</span>`:''}</div>`;
+function calendar(){const y=month.getFullYear(),m=month.getMonth(),today=iso(new Date()),all=outings(),start=(month.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+ let cells=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map(d=>`<small>${d}</small>`).join('')+'<span></span>'.repeat(start);
+ for(let n=1;n<=days;n++){const day=iso(new Date(y,m,n)),here=all.filter(a=>a.o.day===day);
+  cells+=`<button class="day ${day===today?'today':''}" data-day="${day}" aria-label="${dayName(day)}, ${here.length} uscite"><b>${n}</b>${here.map(a=>`<i class="bg${a.x.level}">${esc(a.x.name)}</i>`).join('')}</button>`}
+ const next=all.filter(a=>a.o.day>=today);
+ app.innerHTML=`<div class="top"><h1>Calendario</h1><div><button data-month="-1" aria-label="Mese precedente">‹</button> <button data-month="0">Oggi</button> <button data-month="1" aria-label="Mese successivo">›</button></div></div>
+ <p class="sub"><b>${month.toLocaleDateString('it-IT',{month:'long',year:'numeric'})}</b> · tocca un giorno per programmare un’uscita</p><div class="cal">${cells}</div>
+ <h3>Prossime uscite</h3>${next.length?next.map(a=>outRow(a,true)).join(''):'<p><i>Nessuna uscita programmata.</i></p>'}`}
+function dayList(){const here=outings().filter(a=>a.o.day===oday);
+ $('#olist').innerHTML=here.map(a=>`<div class="orow">${outRow(a,false)}<button type="button" data-orem="${a.o.id}">Togli</button></div>`).join('')||'<p><i>Niente in programma.</i></p>'}
+function openDay(day){oday=day;$('#ohead').textContent=dayName(day);$('#oform').reset();
+ $('#osel').innerHTML='<option value="">Scegli…</option>'+[...D].filter(x=>x.status!=='Accantonata').sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+ dayList();$('#odlg').showModal()}
+function addOuting(x,day,note){if(x.outings.some(o=>o.day===day))return false;x.outings.push({id:crypto.randomUUID(),day,note});persist(x);return true}
+function removeOuting(id,after){const a=outings().find(a=>a.o.id===id);if(a)ask(`Togliere "${a.x.name}" dal ${dayName(a.o.day)}?`,'Togli l’uscita',()=>{a.x.outings=a.x.outings.filter(o=>o.id!==id);persist(a.x);after()})}
+$('#oclose').onclick=()=>$('#odlg').close();
+$('#oform').onsubmit=e=>{e.preventDefault();const x=D.find(x=>x.id===$('#osel').value);if(!x)return;if(!addOuting(x,oday,$('#onote').value.trim()))return ask('Questa esperienza è già in programma quel giorno.','Va bene',()=>{});$('#osel').value=$('#onote').value='';dayList();calendar()};
+$('#olist').addEventListener('click',e=>{const r=e.target.closest('[data-orem]'),c=e.target.closest('[data-x]');
+ if(r)removeOuting(r.dataset.orem,()=>{dayList();calendar()});else if(c){$('#odlg').close();openCard(+c.dataset.x)}});
+// sulla scheda: date già programmate e aggiunta di una nuova
+const planBox=x=>`<div class="plan"><b>In calendario</b>${[...x.outings].sort((a,b)=>a.day.localeCompare(b.day)).map(o=>`<span class="tag">${dayName(o.day)}${o.note?' · '+esc(o.note):''} <button data-orem="${o.id}" aria-label="Togli l’uscita">✕</button></span>`).join('')}<span><input type="date" id="pday" aria-label="Data dell’uscita"> <button data-plan>Programma</button></span></div>`;
+const bookLink=x=>/^https:\/\//.test(x.notebook||'')?`<a class="book" href="${esc(x.notebook)}" target="_blank" rel="noopener noreferrer">Apri NotebookLM ↗</a>`:'';
+// accetta anche un indirizzo incollato senza https://
+const link=s=>{s=s.trim();if(!s)return'';if(!s.includes('://'))s='https://'+s;try{const u=new URL(s);return u.protocol==='https:'&&u.hostname.includes('.')?u.href:null}catch{return null}};
+const BADLINK='Il link non è valido: deve iniziare con https://';
+
 function render(){maps.forEach(m=>m.remove());maps=[];document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===V));
  if(open_!==null){$('#fbox').innerHTML='';detail();return}
+ if(V==='C'){$('#fbox').innerHTML='';calendar();return}
  $('#fbox').innerHTML=panel();app.innerHTML=`<div class="top"><h1>Esperienze</h1><div><button data-idea>+ Nuova idea</button> <button class="primary" data-new>+ Nuovo itinerario</button></div></div><p class="sub" id="count"></p><div id="active"></div><div id="res"></div>`;
  $('#allf').addEventListener('toggle',e=>{if(innerWidth<=700)shown=e.target.open});$('#moref').addEventListener('toggle',e=>more=e.target.open);results()}
 function openCard(i){const was=open_!==null;if(!was)listY=scrollY;open_=i;vi=0;tab='p';history[was?'replaceState':'pushState']({id:D[i].id},'');render();scrollTo(0,0)}
 function goList(){if(history.state?.id)history.back();else{open_=null;render()}}
 addEventListener('popstate',e=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close(''));const i=D.findIndex(x=>x.id===e.state?.id);open_=i<0?null:i;vi=0;tab='p';render();scrollTo(0,open_===null?listY:0)});
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{V=b.dataset.view;if(open_!==null)return goList();history.replaceState(null,'',V==='B'?'?vista=mappa':'?');render()});
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{V=b.dataset.view;if(open_!==null)return goList();history.replaceState(null,'',VIEWS[V]);render()});
 $('.shell').addEventListener('input',e=>{const t=e.target;
  if(t.id==='q'){q=t.value;results()}
  else if(t.id==='msort'){sort=[t.value,1];results()}
@@ -141,6 +175,10 @@ $('.shell').addEventListener('click',e=>{const t=s=>e.target.closest(s);let n;
  else if(n=t('[data-yn]')){const k=n.dataset.yn;F[k]===n.dataset.o?delete F[k]:F[k]=n.dataset.o;n.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',F[k]===b.dataset.o));results()}
  else if(t('[data-reset]')){F={};q='';render()}
  else if(t('[data-back]'))goList()
+ else if(n=t('[data-month]')){const k=+n.dataset.month,now=new Date();month=k?new Date(month.getFullYear(),month.getMonth()+k,1):new Date(now.getFullYear(),now.getMonth(),1);calendar()}
+ else if(n=t('[data-day]'))openDay(n.dataset.day)
+ else if(t('[data-plan]')){const x=D[open_],day=$('#pday').value;if(day&&addOuting(x,day,''))render()}
+ else if(n=t('[data-orem]'))removeOuting(n.dataset.orem,render)
  else if(n=t('[data-tab]'))showTab(n.dataset.tab)
  else if(n=t('[data-off]')){const k=n.dataset.off,o=n.dataset.o;if(k==='q')q='';else if(Array.isArray(F[k])){F[k]=F[k].filter(v=>v!==o);if(!F[k].length)delete F[k]}else delete F[k];render()}
  else if(n=t('[data-v]')){vi=+n.dataset.v;render()}
@@ -167,7 +205,7 @@ $('#sdlg').onclose=()=>{const r=$('#sdlg').returnValue;if(open_===null||(r!=='ok
   const s={title:$('#stitle').value.trim()||'senza nome',topics,note:$('#snote').value.trim(),pt:coords($('#scoord').value.trim())};editing<0?x.stops.push(s):x.stops[editing]=s;x.topics=[...new Set([...x.topics,...topics])]}
  stops(x);persist(x)};
 $('#cdlg').onclose=()=>{if($('#cdlg').returnValue!=='ok')return;const x=D[open_];x[editing]=coords($('#cin').value.trim());drawPoint(x,editing);persist(x);dm.panTo(x[editing])};
-function openIdea(x){target=x;$('#ihead').textContent=x?'Modifica idea':'Nuova idea';$('#idel').hidden=!x;$('#ititle').value=x?x.name:'';$('#dlg').returnValue='';$('#dlg').showModal()}
+function openIdea(x){target=x;$('#ihead').textContent=x?'Modifica idea':'Nuova idea';$('#idel').hidden=!x;$('#ititle').value=x?x.name:'';$('#ilink').value=x?.notebook||'';$('#dlg').returnValue='';$('#dlg').showModal()}
 function remove(x){D.splice(D.indexOf(x),1);run(()=>db.remove(x.id));open_=null;document.querySelectorAll('dialog[open]').forEach(d=>d.close(''));history.state?.id?history.back():render()}
 $('#idel').onclick=()=>ask(`Eliminare l’idea "${target.name}"?`,'Elimina idea',()=>remove(target));
 let nt=null,nm,npick=null,nmarks={},promote=null;
@@ -196,6 +234,7 @@ function openForm(m,x){mode=m;target=x;nt=null;npick=null;nm?.remove();nm=null;n
  const v=x.variants[vi]||x.variants[0];
  $('#nzone').value=x.zone==='—'?'':x.zone;$('#nact').value=x.activity;$('#ncai').value=x.cai||'';$('#nlevel').value=x.level;$('#nhours').value=x.hours==='—'?'':x.hours;$('#nstatus').value=x.status;$('#nwater').checked=x.water;$('#nkids').checked=x.kids;
  [['#nseasons',x.seasons],['#ntopics',x.topics]].forEach(([el,on])=>$(el).querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',on.includes(c.textContent))));
+ $('#nbook').value=x.notebook||'';
  for(const k of['park','meet'])$('#n'+k).value=x[k]?fmt(x[k]):'';
  nt={pts:v.pts,km:v.km,up:v.up,max:v.max,shape:v.shape,hasEle:v.pts.every(a=>a[2]!==null),drive:x.driveKm==='—'?null:[x.driveKm,x.driveMin]};$('#nshape').value=v.shape;showTrack(nt)}
 function showTrack(a){const say=d=>$('#ncalc').innerHTML=`<b>${a.km} km</b> · dislivello <b>${a.up} m</b> · quota max <b>${a.max} m</b> · ${a.shape}<br>Da Piazza Duomo: <b>${d}</b>${a.hasEle?'':'<br>Il file non ha le quote: niente altimetria.'}`;
@@ -219,16 +258,17 @@ $('#ncancel').onclick=closeForm;$('#ndlg').addEventListener('cancel',e=>{e.preve
 $('#ndel').onclick=()=>ask(`Eliminare "${target.name}"?`,'Elimina esperienza',()=>remove(target));
 $('#nform').onsubmit=e=>{e.preventDefault();const err=m=>{$('#nerr').textContent=m},name=clean($('#nname').value);
  if(!nt)return err('Scegli un file GPX.');if(!name)return err('Scrivi il nome.');
+ const notebook=link($('#nbook').value);if(notebook===null)return err(BADLINK);
  const pt={};for(const k of['park','meet']){const s=$('#n'+k).value.trim();if(s){const p=coords(s);if(!p)return err(POINTS[k][1]+': '+BAD);pt[k]=p}}
  const on=el=>[...$(el).querySelectorAll('.on')].map(b=>b.textContent),topics=on('#ntopics'),nw=clean($('#ntopic').value);if(nw&&!topics.includes(nw))topics.push(nw);
  const old=mode==='edit'?target.variants[vi]:null,v={name:old?old.name:'Unica',km:nt.km,up:nt.up,max:nt.max,shape:$('#nshape').value,pts:nt.pts,id:old?old.id:crypto.randomUUID(),gpx:nt.gpx};
- const x={name,zone:pickv('#nzone'),activity:pickv('#nact'),variants:old?target.variants.map((a,i)=>i===vi?v:a):[v],driveKm:nt.drive?nt.drive[0]:'—',driveMin:nt.drive?nt.drive[1]:'—',cai:$('#ncai').value,level:+$('#nlevel').value,hours:$('#nhours').value?+$('#nhours').value:'—',status:$('#nstatus').value,topics,water:$('#nwater').checked,kids:$('#nkids').checked,seasons:on('#nseasons')};
- const y=target||{id:crypto.randomUUID(),stops:[]};Object.assign(y,x);delete y.empty;delete y.park;delete y.meet;Object.assign(y,pt);if(!target)D.push(y);
+ const x={name,notebook,zone:pickv('#nzone'),activity:pickv('#nact'),variants:old?target.variants.map((a,i)=>i===vi?v:a):[v],driveKm:nt.drive?nt.drive[0]:'—',driveMin:nt.drive?nt.drive[1]:'—',cai:$('#ncai').value,level:+$('#nlevel').value,hours:$('#nhours').value?+$('#nhours').value:'—',status:$('#nstatus').value,topics,water:$('#nwater').checked,kids:$('#nkids').checked,seasons:on('#nseasons')};
+ const y=target||{id:crypto.randomUUID(),stops:[],outings:[]};Object.assign(y,x);delete y.empty;delete y.park;delete y.meet;Object.assign(y,pt);if(!target)D.push(y);
  persist(y);$('#ndlg').close();if(mode==='edit')render();else{F={};q='';openCard(D.indexOf(y))}};
 app.addEventListener('click',e=>{const t=s=>e.target.closest(s);
  if(t('[data-idea]'))openIdea(null);else if(t('[data-new]'))openForm('new',null);else if(t('[data-promote]'))openForm('promote',D[open_]);else if(t('[data-modify]'))D[open_].empty?openIdea(D[open_]):openForm('edit',D[open_])});
 $('#dlg').onclose=()=>{const s=clean($('#ititle').value);if($('#dlg').returnValue!=='ok'||!s)return;
- let o=target;if(o)o.name=s;else D.push(o={id:crypto.randomUUID(),empty:true,stops:[],name:s,zone:'—',activity:'—',variants:[{name:'',km:'—',up:'—',shape:'—',pts:[]}],driveMin:'—',hours:'—',level:0,status:'Idea',topics:[],seasons:[]});persist(o);render()};
+ const notebook=link($('#ilink').value)??target?.notebook??'';let o=target;if(o)Object.assign(o,{name:s,notebook});else D.push(o={id:crypto.randomUUID(),empty:true,stops:[],outings:[],notebook,name:s,zone:'—',activity:'—',variants:[{name:'',km:'—',up:'—',shape:'—',pts:[]}],driveMin:'—',hours:'—',level:0,status:'Idea',topics:[],seasons:[]});persist(o);render()};
 let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth===rw)return;const was=rw<=700;rw=innerWidth;if(open_!==null)drawProfile();else if(was!==narrow())render()});
 history.replaceState(null,'');
 
@@ -237,8 +277,8 @@ const nul=v=>v==='—'||v===''||v===undefined?null:v,dash=v=>v===null||v===undef
 function toDoc(x){let itinerary=null;
  if(!x.empty){x.itineraryId??=crypto.randomUUID();itinerary={id:x.itineraryId,zone:nul(x.zone),park:x.park??null,meet:x.meet??null,drive_km:nul(x.driveKm),drive_min:nul(x.driveMin),
    variants:x.variants.map((v,i)=>({id:v.id??=crypto.randomUUID(),position:i,name:v.name,km:nul(v.km),up:nul(v.up),max_ele:nul(v.max),shape:v.shape,track:v.pts,...(v.gpx?{gpx:v.gpx}:{})}))}}
- return{id:x.id,name:x.name,activity:nul(x.activity),cai:nul(x.cai),level:x.level||null,hours:nul(x.hours),status:x.status,topics:x.topics,water:!!x.water,kids:!!x.kids,seasons:x.seasons,stops:x.stops.map(s=>({title:s.title,note:s.note,topics:s.topics,pt:s.pt??null})),itinerary}}
-function fromDoc(d){const i=d.itinerary,x={id:d.id,name:d.name,activity:dash(d.activity),cai:d.cai||'',level:d.level||0,hours:dash(d.hours),status:d.status,topics:d.topics,water:d.water,kids:d.kids,seasons:d.seasons,stops:d.stops};
+ return{id:x.id,name:x.name,activity:nul(x.activity),cai:nul(x.cai),level:x.level||null,hours:nul(x.hours),status:x.status,topics:x.topics,water:!!x.water,kids:!!x.kids,seasons:x.seasons,notebook:x.notebook||null,outings:x.outings.map(o=>({id:o.id,day:o.day,note:o.note||null})),stops:x.stops.map(s=>({title:s.title,note:s.note,topics:s.topics,pt:s.pt??null})),itinerary}}
+function fromDoc(d){const i=d.itinerary,x={id:d.id,name:d.name,activity:dash(d.activity),cai:d.cai||'',level:d.level||0,hours:dash(d.hours),status:d.status,topics:d.topics,water:d.water,kids:d.kids,seasons:d.seasons,stops:d.stops,notebook:d.notebook||'',outings:d.outings||[]};
  if(!i)return{...x,empty:true,zone:'—',driveMin:'—',variants:[{name:'',km:'—',up:'—',shape:'—',pts:[]}]};
  Object.assign(x,{itineraryId:i.id,zone:dash(i.zone),driveKm:dash(i.drive_km),driveMin:dash(i.drive_min),variants:i.variants.map(v=>({id:v.id,name:v.name,km:dash(v.km===null?null:+v.km),up:dash(v.up),max:dash(v.max_ele),shape:v.shape,pts:v.track}))});
  if(i.park)x.park=i.park;if(i.meet)x.meet=i.meet;return x}

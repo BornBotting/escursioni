@@ -84,3 +84,17 @@ button.danger{color:#b42318;float:right}
 [hidden]{display:none!important}
 .account{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;font-size:12px}.account p{width:100%;margin:0;color:var(--mut);min-height:17px}.account button{font-size:12px}
 #gate{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px}#login{width:min(380px,100%);background:#fff;padding:26px}#login input{display:block;width:100%;margin-top:3px}
+
+nav{flex-wrap:wrap}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal>small{text-align:center;color:var(--mut)}
+.cal .day{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;min-height:84px;padding:6px;border-radius:12px;text-align:left;overflow:hidden}
+.cal .day.today{border:2px solid #12801f}
+.cal i{display:block;font-style:normal;font-size:11px;line-height:1.25;padding:2px 5px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(0,0,0,.12)}
+.card.out{display:flex;flex-direction:column;gap:2px;margin-bottom:8px;cursor:pointer}
+.orow{display:flex;gap:8px;align-items:center}.orow .card{flex:1;min-width:0}
+#odlg{width:min(420px,92vw)}#oform select,#oform input{display:block;width:100%;margin:4px 0 8px}
+.book{display:inline-block;margin:0 0 10px;font-weight:600;color:#12801f}
+.plan{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+.plan .tag button{border:0;background:none;box-shadow:none;padding:0 2px;cursor:pointer}
+@media(max-width:700px){.cal .day{min-height:52px;padding:4px}.cal i{font-size:0;height:7px;padding:0}}
