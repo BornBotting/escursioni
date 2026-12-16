@@ -1,0 +1,29 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escursioni</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="app.css"></head><body>
+<div class="shell"><aside id="side"><div class="brand"><i><svg class="ic" viewBox="0 0 24 24"><path d="M3 19 9 7l4 7 3-4 5 9z"/></svg></i><div>Escursioni<small>Andrea e Anna</small></div></div>
+<nav><button data-view="A"><svg class="ic" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 10h18M9 10v9"/></svg>Tabella</button><button data-view="B"><svg class="ic" viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>Mappa</button></nav><div id="fbox"></div><div class="account"><p id="saved" role="status"></p><button id="export">Esporta tutti i dati</button> <button id="logout">Esci</button></div></aside>
+<main id="app"></main></div>
+<div id="gate" hidden><form id="login" class="card"><h1>Escursioni</h1><p id="gmsg"></p><div id="gfields"><label class="f">Password<input type="password" id="password" autocomplete="current-password" required></label><button class="primary" type="submit">Entra</button></div></form></div>
+<dialog id="dlg"><form method="dialog"><p><b id="ihead">Nuova idea</b></p><input type="text" id="ititle" placeholder="Titolo"><button value="ok">Salva</button> <button value="no">Annulla</button> <button type="button" id="idel" class="danger" hidden>Elimina idea</button></form></dialog>
+<dialog id="qdlg"><p id="qmsg"></p><button class="primary" type="button" id="qyes"></button> <button type="button" id="qno">Annulla</button></dialog>
+<dialog id="ndlg"><form id="nform" novalidate><p><b id="nhead">Nuovo itinerario</b></p>
+<label class="f"><span id="nflabel">File GPX</span><input type="file" id="nfile" accept=".gpx"></label><p id="ncalc" class="calc">Scegli un file: km, dislivello e distanza si calcolano da soli.</p>
+<div id="nmap" hidden></div>
+<div id="npoints" hidden><div class="group"><b>Parcheggio</b><input type="text" id="npark" placeholder="coordinate (facoltative)" aria-label="Coordinate parcheggio"><button type="button" data-np="park">Scegli sulla mappa</button></div><div class="group"><b>Punto d’incontro</b><input type="text" id="nmeet" placeholder="coordinate (facoltative)" aria-label="Coordinate punto d’incontro"><button type="button" data-np="meet">Scegli sulla mappa</button></div></div>
+<label class="f">Nome<input type="text" id="nname"></label>
+<div class="two"><div><label class="f">Zona<select id="nzone"></select></label><input type="text" id="nzone2" placeholder="Nome della nuova zona" aria-label="Nuova zona" hidden></div><div><label class="f">Attività<select id="nact"></select></label><input type="text" id="nact2" placeholder="Nome della nuova attività" aria-label="Nuova attività" hidden></div>
+<label class="f">Percorso<select id="nshape"><option>Anello</option><option>Andata e ritorno</option><option>Traversata</option></select></label><label class="f">Durata (ore)<input type="number" id="nhours" min="0" step="0.5"></label>
+<label class="f">Difficoltà CAI<select id="ncai"><option value="">—</option><option>T</option><option selected>E</option><option>EE</option><option>EEA</option></select></label><label class="f">Livello<select id="nlevel"><option value="0">—</option><option value="1">Facile</option><option value="2" selected>Media</option><option value="3">Impegnativa</option></select></label>
+<label class="f">Stato<select id="nstatus"><option>Idea</option><option selected>Provata</option><option>Pronta</option><option>Accantonata</option></select></label></div>
+<div class="group"><b>Stagioni</b><span id="nseasons"></span></div><div class="group"><b>Argomenti</b><span id="ntopics"></span></div><input type="text" id="ntopic" placeholder="Nuovo argomento (facoltativo)">
+<div class="group"><label><input type="checkbox" id="nwater"> Acqua</label> &nbsp; <label><input type="checkbox" id="nkids"> Adatta ai bambini</label></div>
+<div class="foot"><p class="err" id="nerr"></p><button class="primary" type="submit">Salva</button> <button type="button" id="ncancel">Annulla</button> <button type="button" id="ndel" class="danger">Elimina</button></div></form></dialog>
+<dialog id="cdlg"><form method="dialog"><p><b id="chead"></b></p><input type="text" id="cin" placeholder="es. 37.75123, 14.99345" aria-label="Coordinate"><p class="err" id="cerr"></p><button value="ok">Salva</button> <button value="no">Annulla</button></form></dialog>
+<dialog id="sdlg"><form method="dialog"><p><b id="shead">Nuova sosta</b></p><input type="text" id="stitle" placeholder="Nome della sosta"><div class="group"><b>Argomenti</b><span id="stopics"></span></div><input type="text" id="snew" placeholder="Nuovo argomento (facoltativo)"><textarea id="snote" rows="3" placeholder="Cosa raccontare"></textarea><div class="group"><b>Punto sulla mappa (facoltativo)</b><input type="text" id="scoord" placeholder="Coordinate, es. 37.75123, 14.99345" aria-label="Coordinate della sosta"><button type="button" id="smap">Scegli sulla mappa</button><p class="err" id="serr"></p></div><button value="ok">Salva</button> <button type="button" id="scancel">Annulla</button> <button type="button" id="sdel" class="danger">Elimina sosta</button></form></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script></body></html>

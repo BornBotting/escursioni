@@ -1,0 +1,25 @@
+// Tutto ciò che parla con Supabase sta qui.
+const SELECT = variantCols => `*, stops(position,title,note,topics,pt), itinerary:itineraries(id,zone,park,meet,drive_km,drive_min, variants(${variantCols}))`;
+const VCOLS = 'id,position,name,km,up,max_ele,shape,track';
+const byPosition = (a, b) => a.position - b.position;
+
+function makeDb(config) {
+  if (!config.url || !config.key || !window.supabase) return null;
+  const sb = window.supabase.createClient(config.url, config.key);
+  const check = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+  return {
+    async user() { return (await sb.auth.getSession()).data.session?.user ?? null; },
+    async signIn(password) { check(await sb.auth.signInWithPassword({ email: config.email, password })); },
+    async signOut() { await sb.auth.signOut(); },
+    async load(withGpx) {
+      const rows = check(await sb.from('experiences').select(SELECT(withGpx ? VCOLS + ',gpx' : VCOLS)).order('created_at'));
+      return rows.map(({ itinerary_id, created_at, ...r }) => {
+        r.stops.sort(byPosition);
+        r.itinerary?.variants.sort(byPosition);
+        return r;
+      });
+    },
+    async save(doc) { check(await sb.rpc('save_experience', { doc })); },
+    async remove(id) { check(await sb.rpc('delete_experience', { exp: id })); },
+  };
+}
