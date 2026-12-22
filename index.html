@@ -2,9 +2,9 @@
 <title>Escursioni</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=5"></head><body>
+<link rel="stylesheet" href="app.css?v=6"></head><body>
 <div class="shell"><aside id="side"><div class="brand"><i><svg class="ic" viewBox="0 0 24 24"><path d="M3 19 9 7l4 7 3-4 5 9z"/></svg></i><div>Escursioni<small>Andrea e Anna</small></div></div>
-<nav><button data-view="A"><svg class="ic" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 10h18M9 10v9"/></svg>Tabella</button><button data-view="B"><svg class="ic" viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>Mappa</button><button data-view="C"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg>Calendario</button></nav><div id="fbox"></div><div class="account"><p id="saved" role="status"></p><button id="export">Esporta tutti i dati</button> <button id="logout">Esci</button></div></aside>
+<nav><button data-view="A"><svg class="ic" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 10h18M9 10v9"/></svg>Tabella</button><button data-view="B"><svg class="ic" viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>Mappa</button><button data-view="C"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg>Calendario</button><button data-view="E"><svg class="ic" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>Clic</button></nav><div id="fbox"></div><div class="account"><p id="saved" role="status"></p><button id="export">Esporta tutti i dati</button> <button id="logout">Esci</button></div></aside>
 <main id="app"></main></div>
 <div id="gate" hidden><form id="login" class="card"><h1>Escursioni</h1><p id="gmsg"></p><div id="gfields"><label class="f">Password<input type="password" id="password" autocomplete="current-password" required></label><button class="primary" type="submit">Entra</button></div></form></div>
 <dialog id="dlg"><form method="dialog"><p><b id="ihead">Nuova idea</b></p><input type="text" id="ititle" placeholder="Titolo"><input type="url" id="ilink" placeholder="Link a NotebookLM (facoltativo)" aria-label="Link a NotebookLM"><button value="ok">Salva</button> <button value="no">Annulla</button> <button type="button" id="idel" class="danger" hidden>Elimina idea</button></form></dialog>
@@ -32,5 +32,6 @@
 <dialog id="sdlg"><form method="dialog"><p><b id="shead">Nuova sosta</b></p><input type="text" id="stitle" placeholder="Nome della sosta"><div class="group"><b>Argomenti</b><span id="stopics"></span></div><input type="text" id="snew" placeholder="Nuovo argomento (facoltativo)"><textarea id="snote" rows="3" placeholder="Cosa raccontare"></textarea><div class="group"><b>Punto sulla mappa (facoltativo)</b><input type="text" id="scoord" placeholder="Coordinate, es. 37.75123, 14.99345" aria-label="Coordinate della sosta"><button type="button" id="smap">Scegli sulla mappa</button><p class="err" id="serr"></p></div><button value="ok">Salva</button> <button type="button" id="scancel">Annulla</button> <button type="button" id="sdel" class="danger">Elimina sosta</button></form></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=5"></script>
-<script src="store.js?v=5"></script>
-<script src="app.js?v=5"></script></body></html>
+<script src="store.js?v=6"></script>
+<script src="clic.js?v=6"></script>
+<script src="app.js?v=6"></script></body></html>
