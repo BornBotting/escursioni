@@ -20,6 +20,14 @@ function makeDb(config) {
       });
     },
     async save(doc) { check(await sb.rpc('save_experience', { doc })); },
+    // uscite pubblicate sul sito; null se la tabella non c'è ancora (vedi sql/uscite-sito.sql)
+    async site() {
+      const { data, error } = await sb.from('site_events').select('*');
+      if (['PGRST205', '42P01'].includes(error?.code)) return null;
+      return check({ data, error });
+    },
+    async publish(event) { check(await sb.from('site_events').upsert(event)); },
+    async unpublish(outingId) { check(await sb.from('site_events').delete().eq('outing_id', outingId)); },
     async remove(id) { check(await sb.rpc('delete_experience', { exp: id })); },
   };
 }
