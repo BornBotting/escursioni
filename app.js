@@ -142,19 +142,32 @@ function calendar(){const y=month.getFullYear(),m=month.getMonth(),today=iso(new
  <h3>Prossime uscite</h3>${next.length?next.map(a=>outRow(a,true)).join(''):'<p><i>Nessuna uscita programmata.</i></p>'}`}
 function dayList(){const here=outings().filter(a=>a.o.day===oday);
  $('#olist').innerHTML=here.map(a=>`<div class="orow">${outRow(a,false)}${siteBtn(a.o)}<button type="button" data-orem="${a.o.id}">Togli</button></div>`).join('')||'<p><i>Niente in programma.</i></p>'}
+// ricerca dell'esperienza: accenti e maiuscole non contano, le parole possono essere in qualsiasi ordine
+const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function found(){const words=plain($('#ofind').value).split(/\s+/).filter(Boolean),l=D.filter(x=>x.status!=='Accantonata'&&words.every(w=>plain(x.name).includes(w))).sort((a,b)=>a.name.localeCompare(b.name));
+ $('#ores').hidden=false;$('#ores').innerHTML=l.map(x=>`<button type="button" data-pickx="${x.id}">${esc(x.name)}${x.zone==='—'?'':` <small>${esc(x.zone)}</small>`}</button>`).join('')||'<p><i>Nessuna esperienza con questo nome.</i></p>'}
+function choose(x){$('#osel').value=x?x.id:'';$('#ofind').value=x?x.name:'';$('#oerr').textContent='';if(x)$('#ores').hidden=true;else found()}
+$('#ofind').oninput=()=>{$('#osel').value='';$('#oerr').textContent='';found()};
+$('#ofind').onfocus=e=>e.target.select();
+$('#ofind').onkeydown=e=>{if(e.key!=='Enter'||$('#osel').value)return;e.preventDefault();const b=$('#ores').querySelector('[data-pickx]');if(b)b.click()};
+$('#ores').onclick=e=>{const b=e.target.closest('[data-pickx]');if(b)choose(D.find(x=>x.id===b.dataset.pickx))};
 function openDay(day){oday=day;$('#ohead').textContent=dayName(day);$('#oform').reset();
- $('#osel').innerHTML='<option value="">Scegli…</option>'+[...D].filter(x=>x.status!=='Accantonata').sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
- dayList();$('#odlg').showModal()}
+ choose(null);dayList();$('#odlg').showModal()}
 function addOuting(x,day,note){if(x.outings.some(o=>o.day===day))return false;x.outings.push({id:crypto.randomUUID(),day,note});persist(x);return true}
 function removeOuting(id,after){const a=outings().find(a=>a.o.id===id);if(a)ask(`Togliere "${a.x.name}" dal ${dayName(a.o.day)}?${site?.has(id)?' Sparirà anche dal sito.':''}`,'Togli l’uscita',()=>{a.x.outings=a.x.outings.filter(o=>o.id!==id);persist(a.x);after()})}
 $('#oclose').onclick=()=>$('#odlg').close();
-$('#oform').onsubmit=e=>{e.preventDefault();const x=D.find(x=>x.id===$('#osel').value);if(!x)return;if(!addOuting(x,oday,$('#onote').value.trim()))return ask('Questa esperienza è già in programma quel giorno.','Va bene',()=>{});const o=x.outings.at(-1),web=$('#osite').checked;$('#oform').reset();dayList();calendar();if(web)openSite(o.id)};
+$('#oform').onsubmit=e=>{e.preventDefault();const x=D.find(x=>x.id===$('#osel').value);if(!x){$('#oerr').textContent='Scegli un’esperienza dall’elenco.';return}if(!addOuting(x,oday,$('#onote').value.trim()))return ask('Questa esperienza è già in programma quel giorno.','Va bene',()=>{});const o=x.outings.at(-1),web=$('#osite').checked;$('#oform').reset();choose(null);dayList();calendar();if(web)openSite(o.id)};
 $('#olist').addEventListener('click',e=>{const r=e.target.closest('[data-orem]'),w=e.target.closest('[data-osite]'),c=e.target.closest('[data-x]');
  if(w)openSite(w.dataset.osite);else if(r)removeOuting(r.dataset.orem,()=>{dayList();calendar()});else if(c){$('#odlg').close();openCard(+c.dataset.x)}});
 // ---------- uscite sul sito ----------
 // site: uscite pubblicate, per id dell'uscita; null finché il database non è pronto (sql/uscite-sito.sql)
 let site=null,wid=null;
 const W={name:'#wname',description:'#wtext',start_time:'#wtime',duration:'#wduration',level:'#wlevel',price:'#wprice',spots:'#wspots',photo:'#wphoto'};
+// “Mostra” spento = campo vuoto nella tabella pubblica, quindi il valore nascosto non esce mai dall'app
+const shows=k=>$(`[data-show="${k}"]`),setShow=(k,on)=>{const c=shows(k);if(c){c.checked=on;c.closest('.wf').classList.toggle('off',!on)}};
+$('#wform').addEventListener('change',e=>{const k=e.target.dataset.show;if(k)setShow(k,e.target.checked)});
+// scrivere in un campo spento lo accende
+$('#wform').addEventListener('input',e=>{const k=Object.keys(W).find(k=>W[k]==='#'+e.target.id);if(k)setShow(k,!!e.target.value)});
 // il punto d'incontro non deve mai finire online: né a parole, né come coordinate o link a una mappa
 const MEETING=/ritrovo|punto d.\s?incontro|ci (vediamo|incontriamo|troviamo) (a|al|alla|all.|allo|in|davanti|presso)\b|maps\.|goo\.gl|\d{1,2}[.,]\d{4,}/i;
 // foto rimpicciolita e riscritta: così si perdono anche i dati nascosti dello scatto, come la posizione GPS
@@ -162,21 +175,21 @@ async function shrink(file){const img=await createImageBitmap(file),k=Math.min(1
  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
  return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('foto non leggibile')),'image/jpeg',.82))}
 const setPhoto=url=>{$('#wphoto').value=url;$('#wshow').hidden=!url;if(url)$('#wimg').src=url;else $('#wimg').removeAttribute('src')};
-$('#wnophoto').onclick=()=>{$('#wfile').value='';setPhoto('')};
+$('#wnophoto').onclick=()=>{$('#wfile').value='';setPhoto('');setShow('photo',false)};
 $('#wfile').onchange=async e=>{const f=e.target.files[0],id=wid;if(!f)return;$('#werr').textContent='Carico la foto…';$('#wok').disabled=true;
  let msg='',url;try{url=await db.uploadPhoto(await shrink(f))}catch{msg='Non riesco a caricare questa foto: prova con un’altra, o controlla la connessione.'}
- if(wid!==id||!$('#wdlg').open)return;if(url)setPhoto(url);$('#wfile').value='';$('#werr').textContent=msg;$('#wok').disabled=false};
+ if(wid!==id||!$('#wdlg').open)return;if(url){setPhoto(url);setShow('photo',true)}$('#wfile').value='';$('#werr').textContent=msg;$('#wok').disabled=false};
 // testi dell'ultima volta che lo stesso itinerario è andato sul sito (posti esclusi)
 const lastTime=x=>{const l=x.outings.filter(o=>site.has(o.id)).sort((a,b)=>b.day.localeCompare(a.day))[0];return l&&{...site.get(l.id),spots:null}};
 const redraw=()=>{if($('#odlg').open)dayList();if(open_!==null)render();else if(V==='C')calendar()};
 function openSite(id){const a=outings().find(a=>a.o.id===id);if(!a)return;
  if(!site)return ask('Il collegamento con il sito non è ancora attivo: va eseguito una volta il file sql/uscite-sito.sql su Supabase.','Va bene',()=>{});
- const{x,o}=a,old=site.get(id),e=old||lastTime(x)||{name:x.name,duration:x.hours==='—'?'':String(x.hours).replace('.',',')+(x.hours===1?' ora':' ore'),level:LV[x.level]};
- wid=id;$('#wform').reset();for(const k in W)$(W[k]).value=e[k]??'';setPhoto(e.photo||'');$('#wok').disabled=false;
+ const{x,o}=a,old=site.get(id),own={name:x.name,duration:x.hours==='—'?'':String(x.hours).replace('.',',')+(x.hours===1?' ora':' ore'),level:LV[x.level]},e=old||lastTime(x)||own,has=v=>v!==null&&v!==undefined&&v!=='';
+ wid=id;$('#wform').reset();for(const k in W){$(W[k]).value=has(e[k])?e[k]:own[k]??'';setShow(k,has(e[k]))}setPhoto(e.photo||'');$('#wok').disabled=false;
  $('#whead').textContent=`Sul sito: ${dayName(o.day)}`;$('#wok').textContent=old?'Aggiorna il sito':'Pubblica sul sito';$('#wdel').hidden=!old;$('#werr').textContent='';$('#wdlg').showModal()}
 $('#wcancel').onclick=()=>$('#wdlg').close();
 $('#wform').onsubmit=e=>{e.preventDefault();const err=m=>$('#werr').textContent=m,a=outings().find(a=>a.o.id===wid);if(!a)return $('#wdlg').close();
- const v={outing_id:wid,day:a.o.day};for(const k in W)v[k]=$(W[k]).value.trim();
+ const v={outing_id:wid,day:a.o.day};for(const k in W)v[k]=shows(k)?.checked===false?'':$(W[k]).value.trim();
  if(!v.name)return err('Scrivi il titolo.');
  if([v.name,v.description,v.duration].some(s=>MEETING.test(s)))return err('Sembra esserci il punto d’incontro (ritrovo, coordinate o link a una mappa): toglilo, sul sito non va mostrato.');
  v.price=v.price===''?null:+v.price;v.spots=v.spots===''?null:+v.spots;

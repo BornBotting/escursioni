@@ -102,3 +102,7 @@ nav{flex-wrap:wrap}
 .check{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-weight:500}#oform .check input{width:auto;margin:0}.card.out .badge{align-self:flex-start}.orow [data-osite]{flex-shrink:0}.plan .tag [data-osite]{padding:2px 9px;font-size:11px}
 #wdlg{width:min(560px,94vw);max-height:92vh}#wdlg textarea{display:block;margin-top:3px;color:var(--ink)}
 #wshow{margin-bottom:10px}#wshow[hidden]{display:none}#wimg{display:block;width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:20px;margin-bottom:6px;background:#f0f1f3}
+#ores{max-height:min(240px,34vh);overflow:auto;margin:0 0 8px;background:#f4f5f6;border-radius:20px;padding:6px}#ores[hidden]{display:none}#ores p{margin:8px 12px}
+#ores button{display:block;width:100%;text-align:left;border:0;background:none;box-shadow:none;border-radius:14px;padding:10px 12px}#ores button:hover{background:#fff}#ores small{color:var(--mut);font-weight:400}
+.wf{position:relative}.show{position:absolute;right:4px;top:0;z-index:1;display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer}.show input{margin:0;width:18px;height:18px;accent-color:var(--green)}
+.wf.off .f>:is(input,textarea,select),.wf.off #wshow{opacity:.45}.wf .f input,.wf .f select,.wf .f textarea{margin-top:6px}
