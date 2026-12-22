@@ -2,7 +2,7 @@
 <title>Escursioni</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=3"></head><body>
+<link rel="stylesheet" href="app.css?v=4"></head><body>
 <div class="shell"><aside id="side"><div class="brand"><i><svg class="ic" viewBox="0 0 24 24"><path d="M3 19 9 7l4 7 3-4 5 9z"/></svg></i><div>Escursioni<small>Andrea e Anna</small></div></div>
 <nav><button data-view="A"><svg class="ic" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 10h18M9 10v9"/></svg>Tabella</button><button data-view="B"><svg class="ic" viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>Mappa</button><button data-view="C"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg>Calendario</button></nav><div id="fbox"></div><div class="account"><p id="saved" role="status"></p><button id="export">Esporta tutti i dati</button> <button id="logout">Esci</button></div></aside>
 <main id="app"></main></div>
@@ -22,10 +22,15 @@
 <div class="group"><label><input type="checkbox" id="nwater"> Acqua</label> &nbsp; <label><input type="checkbox" id="nkids"> Adatta ai bambini</label></div>
 <label class="f">Link a NotebookLM (facoltativo)<input type="url" id="nbook" placeholder="https://notebooklm.google.com/notebook/…"></label>
 <div class="foot"><p class="err" id="nerr"></p><button class="primary" type="submit">Salva</button> <button type="button" id="ncancel">Annulla</button> <button type="button" id="ndel" class="danger">Elimina</button></div></form></dialog>
-<dialog id="odlg"><p><b id="ohead"></b></p><div id="olist"></div><form id="oform"><label class="f">Aggiungi un’esperienza<select id="osel" required></select></label><input type="text" id="onote" placeholder="Nota (facoltativa), es. ritrovo alle 9" aria-label="Nota"><button class="primary" type="submit">Aggiungi</button> <button type="button" id="oclose">Chiudi</button></form></dialog>
+<dialog id="odlg"><p><b id="ohead"></b></p><div id="olist"></div><form id="oform"><label class="f">Aggiungi un’esperienza<select id="osel" required></select></label><input type="text" id="onote" placeholder="Nota privata (facoltativa), es. ritrovo alle 9" aria-label="Nota privata"><label class="check"><input type="checkbox" id="osite"> Carica anche sul sito</label><button class="primary" type="submit">Aggiungi</button> <button type="button" id="oclose">Chiudi</button></form></dialog>
+<dialog id="wdlg"><form id="wform"><p><b id="whead"></b></p><p class="calc">Questi dati li vedono tutti sul sito. Il punto d’incontro non va scritto: lo mandate in privato a chi prenota.</p>
+<label class="f">Titolo<input type="text" id="wname" required></label><label class="f">Descrizione<textarea id="wtext" rows="4" placeholder="Due righe che fanno venire voglia di partecipare"></textarea></label>
+<div class="two"><label class="f">Ora di inizio<input type="time" id="wtime"></label><label class="f">Durata<input type="text" id="wduration" placeholder="es. 4 ore"></label><label class="f">Livello<select id="wlevel"><option value="">—</option><option>Facile</option><option>Media</option><option>Impegnativa</option></select></label><label class="f">Prezzo a persona (€)<input type="number" id="wprice" min="0" step="0.5"></label><label class="f">Posti rimasti (0 = completo)<input type="number" id="wspots" min="0" step="1" placeholder="vuoto = non mostrati"></label></div>
+<label class="f">Foto (facoltativa)<input type="file" id="wfile" accept="image/*"></label><input type="hidden" id="wphoto"><div id="wshow" hidden><img id="wimg" alt="Foto scelta"><button type="button" id="wnophoto">Togli la foto</button></div>
+<p class="err" id="werr"></p><button class="primary" type="submit" id="wok"></button> <button type="button" id="wcancel">Annulla</button> <button type="button" id="wdel" class="danger">Togli dal sito</button></form></dialog>
 <dialog id="cdlg"><form method="dialog"><p><b id="chead"></b></p><input type="text" id="cin" placeholder="es. 37.75123, 14.99345" aria-label="Coordinate"><p class="err" id="cerr"></p><button value="ok">Salva</button> <button value="no">Annulla</button></form></dialog>
 <dialog id="sdlg"><form method="dialog"><p><b id="shead">Nuova sosta</b></p><input type="text" id="stitle" placeholder="Nome della sosta"><div class="group"><b>Argomenti</b><span id="stopics"></span></div><input type="text" id="snew" placeholder="Nuovo argomento (facoltativo)"><textarea id="snote" rows="3" placeholder="Cosa raccontare"></textarea><div class="group"><b>Punto sulla mappa (facoltativo)</b><input type="text" id="scoord" placeholder="Coordinate, es. 37.75123, 14.99345" aria-label="Coordinate della sosta"><button type="button" id="smap">Scegli sulla mappa</button><p class="err" id="serr"></p></div><button value="ok">Salva</button> <button type="button" id="scancel">Annulla</button> <button type="button" id="sdel" class="danger">Elimina sosta</button></form></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=3"></script>
-<script src="store.js?v=3"></script>
-<script src="app.js?v=3"></script></body></html>
+<script src="config.js?v=4"></script>
+<script src="store.js?v=4"></script>
+<script src="app.js?v=4"></script></body></html>

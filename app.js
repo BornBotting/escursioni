@@ -130,7 +130,8 @@ const pad=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${pad(d.getMon
 const dayName=(s,o={weekday:'short',day:'numeric',month:'long',year:'numeric'})=>new Date(s+'T12:00').toLocaleDateString('it-IT',o);
 let month=new Date(new Date().getFullYear(),new Date().getMonth(),1),oday=null;
 const outings=()=>D.flatMap(x=>x.outings.map(o=>({x,o}))).sort((a,b)=>a.o.day.localeCompare(b.o.day)||a.x.name.localeCompare(b.x.name));
-const outRow=({x,o},date)=>`<div class="card out bg${x.level}" data-x="${D.indexOf(x)}" tabindex="0">${date?`<small>${dayName(o.day)}</small>`:''}<b>${esc(x.name)}</b>${o.note?`<span>${esc(o.note)}</span>`:''}</div>`;
+const siteBtn=o=>`<button type="button" data-osite="${o.id}">${site?.has(o.id)?'Sul sito ✓':'Metti sul sito'}</button>`;
+const outRow=({x,o},date)=>`<div class="card out bg${x.level}" data-x="${D.indexOf(x)}" tabindex="0">${date?`<small>${dayName(o.day)}</small>`:''}<b>${esc(x.name)}</b>${o.note?`<span>${esc(o.note)}</span>`:''}${date&&site?.has(o.id)?'<span class="badge">Sul sito</span>':''}</div>`;
 function calendar(){const y=month.getFullYear(),m=month.getMonth(),today=iso(new Date()),all=outings(),start=(month.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
  let cells=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map(d=>`<small>${d}</small>`).join('')+'<span></span>'.repeat(start);
  for(let n=1;n<=days;n++){const day=iso(new Date(y,m,n)),here=all.filter(a=>a.o.day===day);
@@ -140,18 +141,49 @@ function calendar(){const y=month.getFullYear(),m=month.getMonth(),today=iso(new
  <p class="sub"><b>${month.toLocaleDateString('it-IT',{month:'long',year:'numeric'})}</b> · tocca un giorno per programmare un’uscita</p><div class="cal">${cells}</div>
  <h3>Prossime uscite</h3>${next.length?next.map(a=>outRow(a,true)).join(''):'<p><i>Nessuna uscita programmata.</i></p>'}`}
 function dayList(){const here=outings().filter(a=>a.o.day===oday);
- $('#olist').innerHTML=here.map(a=>`<div class="orow">${outRow(a,false)}<button type="button" data-orem="${a.o.id}">Togli</button></div>`).join('')||'<p><i>Niente in programma.</i></p>'}
+ $('#olist').innerHTML=here.map(a=>`<div class="orow">${outRow(a,false)}${siteBtn(a.o)}<button type="button" data-orem="${a.o.id}">Togli</button></div>`).join('')||'<p><i>Niente in programma.</i></p>'}
 function openDay(day){oday=day;$('#ohead').textContent=dayName(day);$('#oform').reset();
  $('#osel').innerHTML='<option value="">Scegli…</option>'+[...D].filter(x=>x.status!=='Accantonata').sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
  dayList();$('#odlg').showModal()}
 function addOuting(x,day,note){if(x.outings.some(o=>o.day===day))return false;x.outings.push({id:crypto.randomUUID(),day,note});persist(x);return true}
-function removeOuting(id,after){const a=outings().find(a=>a.o.id===id);if(a)ask(`Togliere "${a.x.name}" dal ${dayName(a.o.day)}?`,'Togli l’uscita',()=>{a.x.outings=a.x.outings.filter(o=>o.id!==id);persist(a.x);after()})}
+function removeOuting(id,after){const a=outings().find(a=>a.o.id===id);if(a)ask(`Togliere "${a.x.name}" dal ${dayName(a.o.day)}?${site?.has(id)?' Sparirà anche dal sito.':''}`,'Togli l’uscita',()=>{a.x.outings=a.x.outings.filter(o=>o.id!==id);persist(a.x);after()})}
 $('#oclose').onclick=()=>$('#odlg').close();
-$('#oform').onsubmit=e=>{e.preventDefault();const x=D.find(x=>x.id===$('#osel').value);if(!x)return;if(!addOuting(x,oday,$('#onote').value.trim()))return ask('Questa esperienza è già in programma quel giorno.','Va bene',()=>{});$('#osel').value=$('#onote').value='';dayList();calendar()};
-$('#olist').addEventListener('click',e=>{const r=e.target.closest('[data-orem]'),c=e.target.closest('[data-x]');
- if(r)removeOuting(r.dataset.orem,()=>{dayList();calendar()});else if(c){$('#odlg').close();openCard(+c.dataset.x)}});
+$('#oform').onsubmit=e=>{e.preventDefault();const x=D.find(x=>x.id===$('#osel').value);if(!x)return;if(!addOuting(x,oday,$('#onote').value.trim()))return ask('Questa esperienza è già in programma quel giorno.','Va bene',()=>{});const o=x.outings.at(-1),web=$('#osite').checked;$('#oform').reset();dayList();calendar();if(web)openSite(o.id)};
+$('#olist').addEventListener('click',e=>{const r=e.target.closest('[data-orem]'),w=e.target.closest('[data-osite]'),c=e.target.closest('[data-x]');
+ if(w)openSite(w.dataset.osite);else if(r)removeOuting(r.dataset.orem,()=>{dayList();calendar()});else if(c){$('#odlg').close();openCard(+c.dataset.x)}});
+// ---------- uscite sul sito ----------
+// site: uscite pubblicate, per id dell'uscita; null finché il database non è pronto (sql/uscite-sito.sql)
+let site=null,wid=null;
+const W={name:'#wname',description:'#wtext',start_time:'#wtime',duration:'#wduration',level:'#wlevel',price:'#wprice',spots:'#wspots',photo:'#wphoto'};
+// il punto d'incontro non deve mai finire online: né a parole, né come coordinate o link a una mappa
+const MEETING=/ritrovo|punto d.\s?incontro|ci (vediamo|incontriamo|troviamo) (a|al|alla|all.|allo|in|davanti|presso)\b|maps\.|goo\.gl|\d{1,2}[.,]\d{4,}/i;
+// foto rimpicciolita e riscritta: così si perdono anche i dati nascosti dello scatto, come la posizione GPS
+async function shrink(file){const img=await createImageBitmap(file),k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');
+ c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+ return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('foto non leggibile')),'image/jpeg',.82))}
+const setPhoto=url=>{$('#wphoto').value=url;$('#wshow').hidden=!url;if(url)$('#wimg').src=url;else $('#wimg').removeAttribute('src')};
+$('#wnophoto').onclick=()=>{$('#wfile').value='';setPhoto('')};
+$('#wfile').onchange=async e=>{const f=e.target.files[0],id=wid;if(!f)return;$('#werr').textContent='Carico la foto…';$('#wok').disabled=true;
+ let msg='',url;try{url=await db.uploadPhoto(await shrink(f))}catch{msg='Non riesco a caricare questa foto: prova con un’altra, o controlla la connessione.'}
+ if(wid!==id||!$('#wdlg').open)return;if(url)setPhoto(url);$('#wfile').value='';$('#werr').textContent=msg;$('#wok').disabled=false};
+// testi dell'ultima volta che lo stesso itinerario è andato sul sito (posti esclusi)
+const lastTime=x=>{const l=x.outings.filter(o=>site.has(o.id)).sort((a,b)=>b.day.localeCompare(a.day))[0];return l&&{...site.get(l.id),spots:null}};
+const redraw=()=>{if($('#odlg').open)dayList();if(open_!==null)render();else if(V==='C')calendar()};
+function openSite(id){const a=outings().find(a=>a.o.id===id);if(!a)return;
+ if(!site)return ask('Il collegamento con il sito non è ancora attivo: va eseguito una volta il file sql/uscite-sito.sql su Supabase.','Va bene',()=>{});
+ const{x,o}=a,old=site.get(id),e=old||lastTime(x)||{name:x.name,duration:x.hours==='—'?'':String(x.hours).replace('.',',')+(x.hours===1?' ora':' ore'),level:LV[x.level]};
+ wid=id;$('#wform').reset();for(const k in W)$(W[k]).value=e[k]??'';setPhoto(e.photo||'');$('#wok').disabled=false;
+ $('#whead').textContent=`Sul sito: ${dayName(o.day)}`;$('#wok').textContent=old?'Aggiorna il sito':'Pubblica sul sito';$('#wdel').hidden=!old;$('#werr').textContent='';$('#wdlg').showModal()}
+$('#wcancel').onclick=()=>$('#wdlg').close();
+$('#wform').onsubmit=e=>{e.preventDefault();const err=m=>$('#werr').textContent=m,a=outings().find(a=>a.o.id===wid);if(!a)return $('#wdlg').close();
+ const v={outing_id:wid,day:a.o.day};for(const k in W)v[k]=$(W[k]).value.trim();
+ if(!v.name)return err('Scrivi il titolo.');
+ if([v.name,v.description,v.duration].some(s=>MEETING.test(s)))return err('Sembra esserci il punto d’incontro (ritrovo, coordinate o link a una mappa): toglilo, sul sito non va mostrato.');
+ v.price=v.price===''?null:+v.price;v.spots=v.spots===''?null:+v.spots;
+ site.set(wid,v);run(()=>db.publish(v));$('#wdlg').close();redraw()};
+$('#wdel').onclick=()=>ask('Togliere questa uscita dal sito? In calendario resta.','Togli dal sito',()=>{const id=wid;site.delete(id);run(()=>db.unpublish(id));$('#wdlg').close();redraw()});
 // sulla scheda: date già programmate e aggiunta di una nuova
-const planBox=x=>`<div class="plan"><b>In calendario</b>${[...x.outings].sort((a,b)=>a.day.localeCompare(b.day)).map(o=>`<span class="tag">${dayName(o.day)}${o.note?' · '+esc(o.note):''} <button data-orem="${o.id}" aria-label="Togli l’uscita">✕</button></span>`).join('')}<span><input type="date" id="pday" aria-label="Data dell’uscita"> <button data-plan>Programma</button></span></div>`;
+const planBox=x=>`<div class="plan"><b>In calendario</b>${[...x.outings].sort((a,b)=>a.day.localeCompare(b.day)).map(o=>`<span class="tag">${dayName(o.day)}${o.note?' · '+esc(o.note):''} ${siteBtn(o)} <button data-orem="${o.id}" aria-label="Togli l’uscita">✕</button></span>`).join('')}<span><input type="date" id="pday" aria-label="Data dell’uscita"> <button data-plan>Programma</button></span></div>`;
 const bookLink=x=>/^https:\/\//.test(x.notebook||'')?`<a class="book" href="${esc(x.notebook)}" target="_blank" rel="noopener noreferrer">Apri NotebookLM ↗</a>`:'';
 // accetta anche un indirizzo incollato senza https://
 const link=s=>{s=s.trim();if(!s)return'';if(!s.includes('://'))s='https://'+s;try{const u=new URL(s);return u.protocol==='https:'&&u.hostname.includes('.')?u.href:null}catch{return null}};
@@ -178,6 +210,7 @@ $('.shell').addEventListener('click',e=>{const t=s=>e.target.closest(s);let n;
  else if(n=t('[data-month]')){const k=+n.dataset.month,now=new Date();month=k?new Date(month.getFullYear(),month.getMonth()+k,1):new Date(now.getFullYear(),now.getMonth(),1);calendar()}
  else if(n=t('[data-day]'))openDay(n.dataset.day)
  else if(t('[data-plan]')){const x=D[open_],day=$('#pday').value;if(day&&addOuting(x,day,''))render()}
+ else if(n=t('[data-osite]'))openSite(n.dataset.osite)
  else if(n=t('[data-orem]'))removeOuting(n.dataset.orem,render)
  else if(n=t('[data-tab]'))showTab(n.dataset.tab)
  else if(n=t('[data-off]')){const k=n.dataset.off,o=n.dataset.o;if(k==='q')q='';else if(Array.isArray(F[k])){F[k]=F[k].filter(v=>v!==o);if(!F[k].length)delete F[k]}else delete F[k];render()}
@@ -287,7 +320,7 @@ const say=m=>$('#saved').textContent=m;
 function run(job){say('Salvataggio…');queue=queue.then(job).then(()=>say('Salvato ✓')).catch(async e=>{say('');ask('Salvataggio non riuscito: '+e.message,'Ricarica i dati',()=>location.reload())});return queue}
 function persist(x){const doc=toDoc(x);return run(()=>db.save(doc))}
 
-async function reload(){const docs=await db.load(false);D.length=0;D.push(...docs.map(fromDoc));open_=null;render();emptyHint()}
+async function reload(){const[docs,pub]=await Promise.all([db.load(false),db.site()]);site=pub&&new Map(pub.map(e=>[e.outing_id,e]));D.length=0;D.push(...docs.map(fromDoc));open_=null;render();emptyHint()}
 function emptyHint(){if(D.length||!$('#res'))return;$('#res').innerHTML='<div class="card"><p>Non c’è ancora nessuna esperienza.</p><label class="f">Importa un file di dati (.json)<input type="file" id="import" accept=".json"></label></div>'}
 app.addEventListener('change',async e=>{if(e.target.id!=='import')return;const f=e.target.files[0];if(!f)return;
  try{const docs=JSON.parse(await f.text());for(const[i,d]of docs.entries()){say(`Importo ${i+1} di ${docs.length}…`);await db.save(d)}await reload();say('Importazione finita ✓')}
