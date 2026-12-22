@@ -157,18 +157,28 @@ let site=null,wid=null;
 const W={name:'#wname',description:'#wtext',start_time:'#wtime',duration:'#wduration',level:'#wlevel',price:'#wprice',spots:'#wspots',photo:'#wphoto'};
 // il punto d'incontro non deve mai finire online: né a parole, né come coordinate o link a una mappa
 const MEETING=/ritrovo|punto d.\s?incontro|ci (vediamo|incontriamo|troviamo) (a|al|alla|all.|allo|in|davanti|presso)\b|maps\.|goo\.gl|\d{1,2}[.,]\d{4,}/i;
+// foto rimpicciolita e riscritta: così si perdono anche i dati nascosti dello scatto, come la posizione GPS
+async function shrink(file){const img=await createImageBitmap(file),k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');
+ c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+ return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('foto non leggibile')),'image/jpeg',.82))}
+const setPhoto=url=>{$('#wphoto').value=url;$('#wshow').hidden=!url;if(url)$('#wimg').src=url;else $('#wimg').removeAttribute('src')};
+$('#wnophoto').onclick=()=>{$('#wfile').value='';setPhoto('')};
+$('#wfile').onchange=async e=>{const f=e.target.files[0],id=wid;if(!f)return;$('#werr').textContent='Carico la foto…';$('#wok').disabled=true;
+ let msg='',url;try{url=await db.uploadPhoto(await shrink(f))}catch{msg='Non riesco a caricare questa foto: prova con un’altra, o controlla la connessione.'}
+ if(wid!==id||!$('#wdlg').open)return;if(url)setPhoto(url);$('#wfile').value='';$('#werr').textContent=msg;$('#wok').disabled=false};
+// testi dell'ultima volta che lo stesso itinerario è andato sul sito (posti esclusi)
+const lastTime=x=>{const l=x.outings.filter(o=>site.has(o.id)).sort((a,b)=>b.day.localeCompare(a.day))[0];return l&&{...site.get(l.id),spots:null}};
 const redraw=()=>{if($('#odlg').open)dayList();if(open_!==null)render();else if(V==='C')calendar()};
 function openSite(id){const a=outings().find(a=>a.o.id===id);if(!a)return;
  if(!site)return ask('Il collegamento con il sito non è ancora attivo: va eseguito una volta il file sql/uscite-sito.sql su Supabase.','Va bene',()=>{});
- const{x,o}=a,old=site.get(id),e=old||{name:x.name,duration:x.hours==='—'?'':String(x.hours).replace('.',',')+(x.hours===1?' ora':' ore'),level:LV[x.level]};
- wid=id;$('#wform').reset();for(const k in W)$(W[k]).value=e[k]??'';
+ const{x,o}=a,old=site.get(id),e=old||lastTime(x)||{name:x.name,duration:x.hours==='—'?'':String(x.hours).replace('.',',')+(x.hours===1?' ora':' ore'),level:LV[x.level]};
+ wid=id;$('#wform').reset();for(const k in W)$(W[k]).value=e[k]??'';setPhoto(e.photo||'');$('#wok').disabled=false;
  $('#whead').textContent=`Sul sito: ${dayName(o.day)}`;$('#wok').textContent=old?'Aggiorna il sito':'Pubblica sul sito';$('#wdel').hidden=!old;$('#werr').textContent='';$('#wdlg').showModal()}
 $('#wcancel').onclick=()=>$('#wdlg').close();
 $('#wform').onsubmit=e=>{e.preventDefault();const err=m=>$('#werr').textContent=m,a=outings().find(a=>a.o.id===wid);if(!a)return $('#wdlg').close();
  const v={outing_id:wid,day:a.o.day};for(const k in W)v[k]=$(W[k]).value.trim();
  if(!v.name)return err('Scrivi il titolo.');
  if([v.name,v.description,v.duration].some(s=>MEETING.test(s)))return err('Sembra esserci il punto d’incontro (ritrovo, coordinate o link a una mappa): toglilo, sul sito non va mostrato.');
- v.photo=link(v.photo);if(v.photo===null)return err('Il link della foto non è valido: deve iniziare con https://');
  v.price=v.price===''?null:+v.price;v.spots=v.spots===''?null:+v.spots;
  site.set(wid,v);run(()=>db.publish(v));$('#wdlg').close();redraw()};
 $('#wdel').onclick=()=>ask('Togliere questa uscita dal sito? In calendario resta.','Togli dal sito',()=>{const id=wid;site.delete(id);run(()=>db.unpublish(id));$('#wdlg').close();redraw()});

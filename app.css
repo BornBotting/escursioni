@@ -101,3 +101,4 @@ nav{flex-wrap:wrap}
 /* uscite sul sito */
 .check{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-weight:500}#oform .check input{width:auto;margin:0}.card.out .badge{align-self:flex-start}.orow [data-osite]{flex-shrink:0}.plan .tag [data-osite]{padding:2px 9px;font-size:11px}
 #wdlg{width:min(560px,94vw);max-height:92vh}#wdlg textarea{display:block;margin-top:3px;color:var(--ink)}
+#wshow{margin-bottom:10px}#wshow[hidden]{display:none}#wimg{display:block;width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:20px;margin-bottom:6px;background:#f0f1f3}

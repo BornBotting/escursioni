@@ -37,4 +37,14 @@ create policy "le guide gestiscono le uscite" on public.site_events
   using ((select auth.jwt() ->> 'email') = 'escursioni@example.com')
   with check ((select auth.jwt() ->> 'email') = 'escursioni@example.com');
 
+-- Foto delle uscite: chiunque può vederle, solo le guide le caricano.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('site-photos', 'site-photos', true, 2097152, array['image/jpeg'])
+on conflict (id) do nothing;
+
+drop policy if exists "le guide caricano le foto del sito" on storage.objects;
+create policy "le guide caricano le foto del sito" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'site-photos' and (select auth.jwt() ->> 'email') = 'escursioni@example.com');
+
 notify pgrst, 'reload schema';

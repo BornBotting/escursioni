@@ -27,6 +27,11 @@ function makeDb(config) {
       return check({ data, error });
     },
     async publish(event) { check(await sb.from('site_events').upsert(event)); },
+    async uploadPhoto(blob) {
+      const bucket = sb.storage.from('site-photos'), path = crypto.randomUUID() + '.jpg';
+      check(await bucket.upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }));
+      return bucket.getPublicUrl(path).data.publicUrl;
+    },
     async unpublish(outingId) { check(await sb.from('site_events').delete().eq('outing_id', outingId)); },
     async remove(id) { check(await sb.rpc('delete_experience', { exp: id })); },
   };
