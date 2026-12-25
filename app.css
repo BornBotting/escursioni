@@ -106,3 +106,8 @@ nav{flex-wrap:wrap}
 #ores button{display:block;width:100%;text-align:left;border:0;background:none;box-shadow:none;border-radius:14px;padding:10px 12px}#ores button:hover{background:#fff}#ores small{color:var(--mut);font-weight:400}
 .wf{position:relative}.show{position:absolute;right:4px;top:0;z-index:1;display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer}.show input{margin:0;width:18px;height:18px;accent-color:var(--green)}
 .wf.off .f>:is(input,textarea,select),.wf.off #wshow{opacity:.45}.wf .f input,.wf .f select,.wf .f textarea{margin-top:6px}
+
+/* clic del sito */
+.bars{display:grid;gap:10px;max-width:720px}.bars>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:13px}.bars span{overflow-wrap:anywhere}.bars b{font-weight:500;color:var(--mut);white-space:nowrap}
+.bars i{grid-column:1/-1;height:8px;min-width:4px;border-radius:999px;background:var(--green)}main h3+.sub{margin:-4px 0 10px}.card p{margin:6px 0 0}
+.bars+.sub{margin-top:8px}main .two>div{margin-bottom:14px}

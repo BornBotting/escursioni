@@ -33,6 +33,12 @@ function makeDb(config) {
       return bucket.getPublicUrl(path).data.publicUrl;
     },
     async unpublish(outingId) { check(await sb.from('site_events').delete().eq('outing_id', outingId)); },
+    // riassunto dei clic sul sito; null se la tabella non c'è ancora (vedi sql/clic-sito.sql)
+    async clicks(giorni, schermo) {
+      const { data, error } = await sb.rpc('riassunto_clic', { giorni, schermo_scelto: schermo });
+      if (['PGRST202', '42883'].includes(error?.code)) return null;
+      return check({ data, error });
+    },
     async remove(id) { check(await sb.rpc('delete_experience', { exp: id })); },
   };
 }

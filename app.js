@@ -1,8 +1,8 @@
 const D=[];
 let tab='p',listY=0,dirty=false,sdirty=false,mode='new',target=null,db=makeDb(window.CONFIG),queue=Promise.resolve();
 const LV=['','Facile','Media','Impegnativa'];
-const VIEWS={A:'?',B:'?vista=mappa',C:'?vista=calendario'};
-let V={mappa:'B',calendario:'C'}[new URLSearchParams(location.search).get('vista')]||'A',open_=null,vi=0,sort=['driveMin',1],maps=[],more=false,shown=false,pick=null;
+const VIEWS={A:'?',B:'?vista=mappa',C:'?vista=calendario',E:'?vista=clic'};
+let V={mappa:'B',calendario:'C',clic:'E'}[new URLSearchParams(location.search).get('vista')]||'A',open_=null,vi=0,sort=['driveMin',1],maps=[],more=false,shown=false,pick=null;
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uniq=a=>[...new Set(a)].sort();
@@ -205,6 +205,7 @@ const BADLINK='Il link non è valido: deve iniziare con https://';
 function render(){maps.forEach(m=>m.remove());maps=[];document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===V));
  if(open_!==null){$('#fbox').innerHTML='';detail();return}
  if(V==='C'){$('#fbox').innerHTML='';calendar();return}
+ if(V==='E'){$('#fbox').innerHTML='';clicks();return}
  $('#fbox').innerHTML=panel();app.innerHTML=`<div class="top"><h1>Esperienze</h1><div><button data-idea>+ Nuova idea</button> <button class="primary" data-new>+ Nuovo itinerario</button></div></div><p class="sub" id="count"></p><div id="active"></div><div id="res"></div>`;
  $('#allf').addEventListener('toggle',e=>{if(innerWidth<=700)shown=e.target.open});$('#moref').addEventListener('toggle',e=>more=e.target.open);results()}
 function openCard(i){const was=open_!==null;if(!was)listY=scrollY;open_=i;vi=0;tab='p';history[was?'replaceState':'pushState']({id:D[i].id},'');render();scrollTo(0,0)}
@@ -221,6 +222,8 @@ $('.shell').addEventListener('click',e=>{const t=s=>e.target.closest(s);let n;
  else if(t('[data-reset]')){F={};q='';render()}
  else if(t('[data-back]'))goList()
  else if(n=t('[data-month]')){const k=+n.dataset.month,now=new Date();month=k?new Date(month.getFullYear(),month.getMonth()+k,1):new Date(now.getFullYear(),now.getMonth(),1);calendar()}
+ else if(n=t('[data-cg]')){clickDays=+n.dataset.cg;clicks()}
+ else if(n=t('[data-cs]')){clickScreen=n.dataset.cs;clicks()}
  else if(n=t('[data-day]'))openDay(n.dataset.day)
  else if(t('[data-plan]')){const x=D[open_],day=$('#pday').value;if(day&&addOuting(x,day,''))render()}
  else if(n=t('[data-osite]'))openSite(n.dataset.osite)
@@ -334,7 +337,7 @@ function run(job){say('Salvataggio…');queue=queue.then(job).then(()=>say('Salv
 function persist(x){const doc=toDoc(x);return run(()=>db.save(doc))}
 
 async function reload(){const[docs,pub]=await Promise.all([db.load(false),db.site()]);site=pub&&new Map(pub.map(e=>[e.outing_id,e]));D.length=0;D.push(...docs.map(fromDoc));open_=null;render();emptyHint()}
-function emptyHint(){if(D.length||!$('#res'))return;$('#res').innerHTML='<div class="card"><p>Non c’è ancora nessuna esperienza.</p><label class="f">Importa un file di dati (.json)<input type="file" id="import" accept=".json"></label></div>'}
+function emptyHint(){if(D.length||V==='E'||!$('#res'))return;$('#res').innerHTML='<div class="card"><p>Non c’è ancora nessuna esperienza.</p><label class="f">Importa un file di dati (.json)<input type="file" id="import" accept=".json"></label></div>'}
 app.addEventListener('change',async e=>{if(e.target.id!=='import')return;const f=e.target.files[0];if(!f)return;
  try{const docs=JSON.parse(await f.text());for(const[i,d]of docs.entries()){say(`Importo ${i+1} di ${docs.length}…`);await db.save(d)}await reload();say('Importazione finita ✓')}
  catch(err){say('');ask('Importazione non riuscita: '+err.message,'Ricarica i dati',()=>location.reload())}});
