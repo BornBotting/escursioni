@@ -39,6 +39,20 @@ function makeDb(config) {
       if (['PGRST202', '42883'].includes(error?.code)) return null;
       return check({ data, error });
     },
+    // segni grezzi dei clic da un momento in poi, a pagine di 1000 (il massimo per richiesta); null come sopra
+    async clicksSince(from, schermo) {
+      const rows = [];
+      for (let page; !page || page.length === 1000;) {
+        let q = sb.from('site_clicks').select('id,visita,pagina,lingua,schermo,da,tipo,nome,valore,dopo')
+          .gt('quando', from.toISOString()).gt('id', rows.at(-1)?.id ?? 0).order('id').limit(1000);
+        if (schermo) q = q.eq('schermo', schermo);
+        const { data, error } = await q;
+        if (['PGRST205', '42P01'].includes(error?.code)) return null;
+        page = check({ data, error });
+        rows.push(...page);
+      }
+      return rows;
+    },
     async remove(id) { check(await sb.rpc('delete_experience', { exp: id })); },
   };
 }

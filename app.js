@@ -222,7 +222,7 @@ $('.shell').addEventListener('click',e=>{const t=s=>e.target.closest(s);let n;
  else if(t('[data-reset]')){F={};q='';render()}
  else if(t('[data-back]'))goList()
  else if(n=t('[data-month]')){const k=+n.dataset.month,now=new Date();month=k?new Date(month.getFullYear(),month.getMonth()+k,1):new Date(now.getFullYear(),now.getMonth(),1);calendar()}
- else if(n=t('[data-cg]')){clickDays=+n.dataset.cg;clicks()}
+ else if(n=t('[data-cg]')){clickPeriod=n.dataset.cg;clicks()}
  else if(n=t('[data-cs]')){clickScreen=n.dataset.cs;clicks()}
  else if(n=t('[data-day]'))openDay(n.dataset.day)
  else if(t('[data-plan]')){const x=D[open_],day=$('#pday').value;if(day&&addOuting(x,day,''))render()}
