@@ -111,3 +111,4 @@ nav{flex-wrap:wrap}
 .bars{display:grid;gap:10px;max-width:720px}.bars>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:13px}.bars span{overflow-wrap:anywhere}.bars b{font-weight:500;color:var(--mut);white-space:nowrap}
 .bars i{grid-column:1/-1;height:8px;min-width:4px;border-radius:999px;background:var(--green)}main h3+.sub{margin:-4px 0 10px}.card p{margin:6px 0 0}
 .bars+.sub{margin-top:8px}main .two>div{margin-bottom:14px}
+.vs{max-width:720px;margin:14px 0}.vs table{min-width:0;width:100%;border-collapse:collapse;font-size:14px}.vs :is(tr,th,td){height:auto}.vs :is(th,td){text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid #e3e5e8;vertical-align:top;white-space:normal}.vs :is(td,[scope=col]){width:21%}.vs td:first-child{width:auto}.vs small{color:var(--mut)}.vs b{margin-right:4px}

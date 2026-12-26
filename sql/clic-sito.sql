@@ -1,4 +1,4 @@
--- Clic e percorsi sul sito Anna e Andre (sito-sicilia, src/segna.ts), in forma anonima.
+-- Clic e percorsi sul sito Anna e Andre (sito-sicilia, src/servizi/segna.ts), in forma anonima.
 -- Da eseguire una volta sola: Supabase → SQL Editor → incolla tutto → Run. Si può rieseguire senza danni.
 -- Il sito può solo aggiungere righe, passando da conta_clic. Le leggono solo le guide, dall'app escursioni.
 -- Niente nomi, indirizzi o testi scritti dalle persone. Le righe più vecchie di un anno si cancellano da sole.
