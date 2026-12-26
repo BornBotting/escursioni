@@ -40,12 +40,14 @@ function makeDb(config) {
       return check({ data, error });
     },
     // segni grezzi dei clic da un momento in poi, a pagine di 1000 (il massimo per richiesta); null come sopra
-    async clicksSince(from, schermo) {
+    async clicksSince(from, schermo, versione) {
       const rows = [];
       for (let page; !page || page.length === 1000;) {
         let q = sb.from('site_clicks').select('id,visita,pagina,lingua,schermo,da,tipo,nome,valore,dopo')
           .gt('quando', from.toISOString()).gt('id', rows.at(-1)?.id ?? 0).order('id').limit(1000);
         if (schermo) q = q.eq('schermo', schermo);
+        // le pagine di prova si firmano con la loro cartella davanti ("prova-b/index.html"), il sito vero no
+        if (versione) q = versione === 'sito' ? q.not('pagina', 'like', '%/%') : q.like('pagina', versione + '/%');
         const { data, error } = await q;
         if (['PGRST205', '42P01'].includes(error?.code)) return null;
         page = check({ data, error });
