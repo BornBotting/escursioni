@@ -3,7 +3,7 @@
 let clickPeriod='30g',clickScreen='',clickVersion='',clickAsk=0;
 // Le versioni del sito online: la chiave è la cartella, "sito" è il sito vero. Le cartelle le crea .github/workflows/pages.yml di sito-sicilia:
 // una nuova compare da sola nel confronto, qui serve per il nome e per il pulsante.
-const SITE_URL='https://bornbotting.github.io/sito-sicilia/',VERSIONS={sito:'Sito vero',prova:'Prova A','prova-b':'Prova B'};
+const SITE_URL='https://bornbotting.github.io/sito-sicilia/',VERSIONS={sito:'Sito vero',prova:'Prova A','prova-b':'Prova B','prova-c':'Prova C'};
 const versionOf=r=>r.pagina.includes('/')?r.pagina.split('/')[0]:'sito',versionName=k=>VERSIONS[k]??k;
 // I periodi in giorni li riassume il database (riassunto_clic conta solo giorni interi), quelli brevi summary() qui sotto.
 const hoursAgo=h=>()=>new Date(Date.now()-h*36e5);
@@ -45,7 +45,7 @@ async function loadClicks(){const p=PERIODS[clickPeriod],compare=clickVersion===
 const MEASURES=[['Toccano qualcosa','tocca'],['Aprono una scheda','scheda'],['Aprono il modulo','modulo'],['Preparano il messaggio dal modulo','inviato'],['Toccano WhatsApp o email','contatto']];
 // Vero se due percentuali sono così lontane che il caso le spiega meno di 5 volte su 100.
 const clear=(a,na,b,nb)=>{const p=(a+b)/(na+nb),s=Math.sqrt(p*(1-p)*(1/na+1/nb));return s>0&&Math.abs(a/na-b/nb)/s>1.96};
-function verdict(list){const two=list.filter(v=>v.k!=='sito').concat(list.filter(v=>v.k==='sito')).slice(0,2);
+function verdict(list){const two=list.filter(v=>v.k!=='sito').slice(-2).concat(list.filter(v=>v.k==='sito')).slice(0,2);
  if(two.length<2)return ['Per confrontare servono visite su almeno due versioni.'];
  const [a,b]=two,few=two.filter(v=>v.visite<30);
  if(few.length)return [`${few.map(v=>`${esc(versionName(v.k))} ha ${visits(v.visite)}`).join(', ')}: servono almeno 30 visite per versione prima di scegliere.`];
