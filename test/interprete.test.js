@@ -1,6 +1,6 @@
 // node --test test/   (nomi inventati)
 const test = require('node:test'), assert = require('node:assert');
-const { interpreta, unisci } = require('../interprete.js');
+const { interpreta, unisci, gruppo, converti } = require('../interprete.js');
 const OGGI = new Date(2026, 11, 28);
 const nomi = r => r.righe.map(x => x.nome + (x.persone > 1 ? '×' + x.persone : '') + (x.nota ? ' [' + x.nota + ']' : ''));
 const caso = (nome, testo, titolo, giorno, attesi, ignorate = 0) => test(nome, () => {
@@ -28,4 +28,13 @@ caso('vuoto', '', '', null, []);
 test('unisci conserva le spunte e non cancella nessuno', () => {
   const r = unisci([{ id: 'a', nome: 'Maria', persone: 1, nota: 'cane', presente: true }, { id: 'b', nome: 'Luca', persone: 1, nota: '' }], interpreta('maria +1\nPaola', OGGI).righe);
   assert.deepStrictEqual(r.map(x => [x.nome, x.persone, x.nota, !!x.presente, x.stato]), [['Maria', 2, 'cane', true, ''], ['Paola', 1, '', false, 'nuovo'], ['Luca', 1, '', false, 'tolto']]);
+});
+test('gruppo: una persona per ogni +, riducendo escono prima i vuoti', () => {
+  assert.deepStrictEqual(gruppo({ nome: 'Pietro', persone: 3 }).altri, [{ nome: '' }, { nome: '' }]);
+  assert.deepStrictEqual(gruppo({ nome: 'Pietro', persone: 2, altri: [{ nome: '' }, { nome: 'Sara', presente: true }] }).altri, [{ nome: 'Sara', presente: true }]);
+  assert.deepStrictEqual(gruppo({ nome: 'Pietro', persone: 1, altri: [{ nome: 'Sara' }] }).altri, []);
+});
+test('liste già salvate: la spunta di gruppo passa a ognuno', () => {
+  assert.deepStrictEqual(converti({ nome: 'Pietro', persone: 3, presente: true }).altri.map(a => a.presente), [true, true]);
+  assert.deepStrictEqual(converti({ nome: 'Maria', persone: 1, presente: true }).altri, []);
 });

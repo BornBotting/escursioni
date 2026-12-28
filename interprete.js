@@ -122,6 +122,17 @@
     return [...righe, ...libere.map(v => ({ ...v, stato: 'tolto' }))];
   }
 
-  const api = { interpreta, unisci };
+  // "Pietro +2": Pietro ha le sue spunte, gli altri due stanno in "altri", ognuno con nome (facoltativo) e spunte.
+  // Se il gruppo si riduce, escono prima quelli ancora vuoti.
+  function gruppo(r) {
+    const altri = (r.altri || []).map(a => ({ ...a })), quanti = r.persone - 1, vuoto = a => !a.nome && !a.confermato && !a.presente && !a.saldato;
+    while (altri.length > quanti) { const i = altri.findLastIndex(vuoto); altri.splice(i < 0 ? altri.length - 1 : i, 1); }
+    while (altri.length < quanti) altri.push({ nome: '' });
+    return { ...r, altri };
+  }
+  // Liste salvate quando la spunta valeva per tutto il gruppo: ognuno eredita quella spunta, così i totali non cambiano.
+  const converti = r => r.altri ? r : gruppo({ ...r, altri: Array.from({ length: r.persone - 1 }, () => ({ nome: '', confermato: !!r.confermato, presente: !!r.presente, saldato: !!r.saldato })) });
+
+  const api = { interpreta, unisci, gruppo, converti };
   if (typeof module !== 'undefined') module.exports = api; else root.Interprete = api;
 })(this);

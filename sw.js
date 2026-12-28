@@ -1,6 +1,6 @@
 // Tiene nel telefono la pagina Partecipanti, così si apre anche senza internet.
 // IMPORTANTE: se cambi uno dei file qui sotto, aumenta VERSIONE, altrimenti i telefoni continuano a usare la copia vecchia.
-const VERSIONE = 'partecipanti-1';
+const VERSIONE = 'partecipanti-2';
 const PAGINA = 'partecipanti.html';
 const FILE = [PAGINA, 'partecipanti.css', 'partecipanti.js', 'interprete.js', 'app.css?v=8', 'partecipanti.webmanifest', 'icone/192.png'];
 const url = f => new URL(f, self.registration.scope).href;

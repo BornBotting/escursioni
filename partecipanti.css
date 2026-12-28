@@ -20,3 +20,7 @@ button{min-height:44px}textarea{width:100%;font-size:16px}input{font-size:16px}
 .fondo{position:sticky;bottom:0;background:#fbfbfc;padding:10px 0;display:flex;gap:8px}.fondo .primary{flex:1}
 .stato{color:var(--mut);font-size:14px;min-height:20px;margin:6px 0}
 @media(max-width:380px){.r{grid-template-columns:minmax(0,1fr) repeat(3,62px)}.testa{font-size:11px}}
+/* gruppi: "Pietro +2" si apre e mostra una riga per ogni persona */
+.apri{border:0;border-radius:0;background:none;box-shadow:none;text-align:left;padding:8px 4px 8px 8px;min-height:56px;overflow-wrap:anywhere;font-weight:500}.apri:hover{background:none}
+.freccia{display:inline-block;color:var(--mut);transition:transform .15s}.apri[aria-expanded=true] .freccia{transform:rotate(90deg)}
+.gruppo{border-left:4px solid var(--green)}.gruppo .p input[type=text]{width:100%;height:40px;padding:6px 12px;font-size:15px}

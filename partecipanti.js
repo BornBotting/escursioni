@@ -5,11 +5,13 @@ const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const giorno = g => g ? new Date(g + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : 'Senza data';
-const somma = (righe, k) => righe.reduce((t, r) => t + (!k || r[k] ? r.persone : 0), 0);
+const tutti = r => [r, ...(r.altri || [])]; // chi ha prenotato e chi porta con sé
+const somma = (righe, k) => righe.reduce((t, r) => t + (k ? tutti(r).filter(x => x[k]).length : r.persone), 0);
+const aperti = new Set(); // gruppi aperti nella lista
 const persone = n => n === 1 ? '1 persona' : n + ' persone';
 
 let liste = leggi(), bozza = null, sporca = false;
-function leggi() { try { return JSON.parse(localStorage.getItem(CHIAVE)) || []; } catch { return []; } }
+function leggi() { try { return (JSON.parse(localStorage.getItem(CHIAVE)) || []).map(l => ({ ...l, righe: l.righe.map(Interprete.converti) })); } catch { return []; } }
 function salva() {
   try { localStorage.setItem(CHIAVE, JSON.stringify(liste)); return true; }
   catch { alert('Il telefono non mi lascia salvare la lista. Libera spazio o esci dalla navigazione in incognito.'); return false; }
@@ -64,10 +66,23 @@ function modifica() {
 }
 function conto() { $('#conto').textContent = `${bozza.righe.length} nomi, ${persone(somma(bozza.righe))} in tutto`; }
 
+const caselle = (x, i, j, nome) => SPUNTE.map(([k, n]) => `<label><input type="checkbox" data-s="${k}" data-i="${i}" data-j="${j}" ${x[k] ? 'checked' : ''} aria-label="${n}: ${esc(nome)}"></label>`).join('');
+const quantiPresenti = r => `${tutti(r).filter(x => x.presente).length} di ${r.persone} presenti`;
+function prenotazione(r, i) {
+  const nota = r.nota ? `<small>${esc(r.nota)}</small>` : '', aperto = aperti.has(r.id);
+  const nome = r.persone > 1
+    ? `<button class="apri" data-a="gruppo" data-i="${i}" aria-expanded="${aperto}" aria-controls="g${i}"><span class="freccia">▸</span> ${esc(r.nome)} <span class="quanti">+${r.persone - 1}</span><small id="c${i}">${quantiPresenti(r)}</small>${nota}</button>`
+    : `<div>${esc(r.nome)}${nota}</div>`;
+  return `<div class="r p ${r.presente ? 'ok' : ''}">${nome}${caselle(r, i, 0, r.nome)}</div>` + (r.persone > 1 ? `<div class="gruppo" id="g${i}" ${aperto ? '' : 'hidden'}>${r.altri.map((x, n) => {
+    const chi = `Persona ${n + 2}`;
+    return `<div class="r p ${x.presente ? 'ok' : ''}"><div><input type="text" data-n="${i}" data-j="${n + 1}" value="${esc(x.nome)}" placeholder="${chi}" aria-label="Nome: ${chi} con ${esc(r.nome)}"></div>${caselle(x, i, n + 1, x.nome || `${chi} con ${r.nome}`)}</div>`;
+  }).join('')}</div>` : '');
+}
+
 function lista(l) {
   app.innerHTML = `${indietro}<h1>${esc(l.titolo || 'Senza titolo')}</h1><p class="sub">${giorno(l.giorno)}</p>
     <div class="r testa" id="testa"></div>
-    ${l.righe.map((r, i) => `<div class="r p ${r.presente ? 'ok' : ''}"><div>${esc(r.nome)}${r.persone > 1 ? `<span class="quanti">${r.persone}</span>` : ''}${r.nota ? `<small>${esc(r.nota)}</small>` : ''}</div>${SPUNTE.map(([k, n]) => `<label><input type="checkbox" data-s="${k}" data-i="${i}" ${r[k] ? 'checked' : ''} aria-label="${n}: ${esc(r.nome)}"></label>`).join('')}</div>`).join('')}
+    ${l.righe.map(prenotazione).join('')}
     <div class="azioni"><button data-a="modifica" data-id="${l.id}">Modifica o aggiungi</button><button data-a="aggiorna" data-id="${l.id}">Aggiorna dal messaggio</button><button data-a="copia" data-id="${l.id}">Copia per Google Sheets</button><button class="danger" data-a="elimina" data-id="${l.id}">Elimina lista</button></div>
     <p class="stato" id="stato" role="status"></p>`;
   totali(l);
@@ -131,12 +146,16 @@ const AZIONI = {
     bozza = { id: l?.id, titolo: l ? l.titolo : r.titolo, giorno: l ? l.giorno : r.giorno, ignorate: r.ignorate, righe: l ? Interprete.unisci(l.righe, r.righe).map(nuovaRiga) : r.righe.map(nuovaRiga) };
     vai('#modifica', true); sporca = true;
   },
+  gruppo(b) {
+    const r = trova(location.hash.split('/')[1]).righe[b.dataset.i], apri = !aperti.has(r.id);
+    aperti[apri ? 'add' : 'delete'](r.id); b.setAttribute('aria-expanded', apri); $('#g' + b.dataset.i).hidden = !apri;
+  },
   modifica(b) { const l = trova(b.dataset.id); bozza = { ...l, ignorate: [], righe: l.righe.map(r => ({ ...r })) }; vai('#modifica'); },
   togli(b) { bozza.righe.splice(+b.dataset.i, 1); sporca = true; modifica(); },
   recupera(b) { bozza.righe.push(nuovaRiga({ nome: bozza.ignorate.splice(+b.dataset.i, 1)[0] })); sporca = true; modifica(); },
   aggiungi() { bozza.righe.push(nuovaRiga()); sporca = true; modifica(); app.querySelector('.m:last-child [data-k=nome]').focus(); },
   salva() {
-    const { ignorate, ...b } = bozza, l = { ...b, id: b.id || id(), titolo: b.titolo.trim(), righe: b.righe.filter(r => r.nome.trim()).map(({ stato, ...r }) => ({ ...r, nome: r.nome.trim() })) };
+    const { ignorate, ...b } = bozza, l = { ...b, id: b.id || id(), titolo: b.titolo.trim(), righe: b.righe.filter(r => r.nome.trim()).map(({ stato, ...r }) => Interprete.gruppo({ ...r, nome: r.nome.trim() })) };
     if (!l.righe.length) return alert('Scrivi almeno un nome.');
     const prima = liste; liste = trova(l.id) ? liste.map(x => x.id === l.id ? l : x) : [...liste, l];
     if (!salva()) { liste = prima; return; }
@@ -146,8 +165,8 @@ const AZIONI = {
   },
   async copia(b) {
     const l = trova(b.dataset.id), cella = s => { s = String(s).replace(/[\t\n]/g, ' '); return /^[=+\-@]/.test(s) ? "'" + s : s; };
-    const righe = [['Evento', [l.titolo, l.giorno?.split('-').reverse().join('/')].filter(Boolean).join(' ')], ['Nome', 'Persone', ...SPUNTE.map(s => s[1]), 'Note'],
-      ...l.righe.map(r => [r.nome, r.persone, ...SPUNTE.map(([k]) => r[k] ? 'Sì' : 'No'), r.nota]), ['Totale', somma(l.righe), ...SPUNTE.map(([k]) => somma(l.righe, k)), '']];
+    const righe = [['Evento', [l.titolo, l.giorno?.split('-').reverse().join('/')].filter(Boolean).join(' ')], ['Nome', ...SPUNTE.map(s => s[1]), 'Note'],
+      ...l.righe.flatMap(r => tutti(r).map((x, n) => [n ? `${x.nome || 'Persona ' + (n + 1)} (con ${r.nome})` : r.nome, ...SPUNTE.map(([k]) => x[k] ? 'Sì' : 'No'), n ? '' : r.nota])), [`Totale (${persone(somma(l.righe))})`, ...SPUNTE.map(([k]) => somma(l.righe, k)), '']];
     try { await navigator.clipboard.writeText(righe.map(r => r.map(cella).join('\t')).join('\n')); $('#stato').textContent = 'Copiata: in Google Sheets tocca la cella A1 e incolla.'; }
     catch { $('#stato').textContent = 'Il telefono non mi lascia copiare.'; }
   },
@@ -158,17 +177,18 @@ const AZIONI = {
 };
 app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) AZIONI[b.dataset.a](b); });
 app.addEventListener('input', e => {
-  const { t, r, k } = e.target.dataset, v = e.target.value;
+  const { t, r, k, n, j } = e.target.dataset, v = e.target.value;
+  if (n) { tutti(trova(location.hash.split('/')[1]).righe[n])[j].nome = v; salva(); return; }
   if (t) bozza[t] = v; else if (r) bozza.righe[r][k] = k === 'persone' ? Math.min(99, Math.max(1, Math.round(+v) || 1)) : v; else return;
   sporca = true; conto();
 });
 app.addEventListener('change', e => {
-  const { s, i } = e.target.dataset;
+  const { s, i, j } = e.target.dataset;
   if (e.target.id === 'foto') { const f = e.target.files[0]; e.target.value = ''; if (f) leggiFoto(f); }
   else if (s) {
-    const l = trova(location.hash.split('/')[1]), r = l.righe[i]; r[s] = e.target.checked;
-    if (!salva()) { r[s] = !r[s]; e.target.checked = r[s]; }
-    e.target.closest('.p').classList.toggle('ok', !!r.presente); totali(l);
+    const l = trova(location.hash.split('/')[1]), r = l.righe[i], x = tutti(r)[j]; x[s] = e.target.checked;
+    if (!salva()) { x[s] = !x[s]; e.target.checked = x[s]; }
+    e.target.closest('.p').classList.toggle('ok', !!x.presente); if (r.persone > 1) $('#c' + i).textContent = quantiPresenti(r); totali(l);
   }
 });
 app.addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f && $('#testo')) { e.preventDefault(); leggiFoto(f); } });
